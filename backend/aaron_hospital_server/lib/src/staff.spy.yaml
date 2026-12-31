@@ -1,0 +1,10 @@
+class: Staff
+table: hospital_staff
+fields:
+  identity: String
+  doctor: bool
+  lab: bool
+indexes:
+  unique_staff:
+    fields: identity
+    unique: true

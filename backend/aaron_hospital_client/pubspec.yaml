@@ -1,0 +1,12 @@
+name: aaron_hospital_client
+description: Starting point for a Serverpod client.
+
+environment:
+  sdk: '^3.8.0'
+
+publish_to: none
+
+dependencies:
+  serverpod_auth_idp_client: 3.4.14
+  serverpod_client: 3.4.14
+

@@ -1,0 +1,17 @@
+class: Patient
+table: hospital_patient
+fields:
+  name: String
+  age: int
+  unit: String
+  sex: String
+  mobile: String
+  address: String
+  year: int
+  serial: int, default=0
+  revision: int, default=0
+  archived: bool, default=false
+indexes:
+  hospital_op_number:
+    fields: year, serial
+    unique: true

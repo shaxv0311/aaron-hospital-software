@@ -1,0 +1,6 @@
+class: DirectoryResult
+fields:
+  patients: List<Patient>
+  reports: List<LabReport>
+  latest: Map<String,DateTime>
+  total: int

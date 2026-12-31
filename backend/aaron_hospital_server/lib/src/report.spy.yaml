@@ -1,0 +1,18 @@
+class: LabReport
+table: lab_report
+fields:
+  patientId: int, relation(parent=hospital_patient)
+  test: String
+  result: String
+  remarks: String
+  date: DateTime
+  released: bool, default=false
+  revision: int, default=0
+  requestKey: String?
+  invoice: String?
+  history: String?
+  referrer: String?
+indexes:
+  hospital_request_key:
+    fields: requestKey
+    unique: true

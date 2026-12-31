@@ -1,0 +1,43 @@
+name: medlab_pro
+description: "A new Flutter project."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  web: ^1.1.2
+  get: 4.7.3
+  serverpod_flutter: 3.4.14
+  serverpod_auth_idp_flutter: 3.4.14
+  aaron_hospital_client:
+    path: ../../backend/aaron_hospital_client
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+  pdf: ^3.13.1
+  printing: ^5.15.1
+  file_selector: ^1.1.0
+  url_launcher: ^6.3.3
+  image: ^4.13.1
+
+dev_dependencies:
+  file_selector_platform_interface: ^2.7.0
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/
+    - assets/images/aaron_hospital_logo.png
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/inter.ttf
+    - family: SourceCodePro
+      fonts:
+        - asset: assets/sourcecodepro.ttf

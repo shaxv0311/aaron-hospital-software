@@ -1,0 +1,18 @@
+{
+    "name": "Aaron Hospital — Patient Management",
+    "short_name": "Aaron Hospital",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#006763",
+    "theme_color": "#006763",
+    "description": "Aaron Hospital — Patient Management",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "assets/assets/images/aaron_hospital_logo.png",
+            "sizes": "1254x1254",
+            "type": "image/png"
+        }
+    ]
+}

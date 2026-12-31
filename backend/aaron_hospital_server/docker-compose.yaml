@@ -1,0 +1,44 @@
+services:
+  # Development services
+  postgres:
+    image: pgvector/pgvector:pg16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: aaron_hospital
+      POSTGRES_PASSWORD: "SIM17A34fdmOpX7VpcAYvP6LCSTdlCkJ"
+    volumes:
+      - aaron_hospital_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:6.2.6
+    ports:
+      - "8091:6379"
+    command: redis-server --requirepass "0nGjA6s8JyvOyioIxXmGP1tr5t6sT0Jb"
+    environment:
+      - REDIS_REPLICATION_MODE=master
+
+  # Test services
+  postgres_test:
+    image: pgvector/pgvector:pg16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: aaron_hospital_test
+      POSTGRES_PASSWORD: "gxIY5L8fGZYvzWNcx6VCuOmUqch0H-ch"
+    volumes:
+      - aaron_hospital_test_data:/var/lib/postgresql/data
+
+  redis_test:
+    image: redis:6.2.6
+    ports:
+      - "9091:6379"
+    command: redis-server --requirepass "jnSukZr1-UJSc6pP84h-Izhq2UtH53Xr"
+    environment:
+      - REDIS_REPLICATION_MODE=master
+
+volumes:
+  aaron_hospital_data:
+  aaron_hospital_test_data:

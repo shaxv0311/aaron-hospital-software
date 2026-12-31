@@ -1,0 +1,38 @@
+emailIdp:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+branding:
+  - current:
+doctor:
+  - reports:
+  - labLoginStatus:
+  - configureLab:
+  - authorize:
+greeting:
+  - hello:
+laboratory:
+  - moveTest:
+  - reports:
+  - saveReport:
+  - authorize:
+records:
+  - list:
+  - remove:
+  - save:
+  - authorize:
+shared:
+  - hasAccess:
+  - directory:
+  - patients:
+  - deletePatient:
+  - nextNumber:
+  - savePatient:
+  - authorize:

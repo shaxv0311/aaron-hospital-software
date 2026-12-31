@@ -1,0 +1,26 @@
+name: aaron_hospital_server
+description: Starting point for a Serverpod server.
+# version: 1.0.0
+# homepage: https://www.example.com
+
+environment:
+  sdk: '^3.8.0'
+
+publish_to: none
+
+dependencies:
+  image: ^4.13.1
+  serverpod: 3.4.14
+  serverpod_auth_idp_server: 3.4.14
+
+dev_dependencies:
+  lints: '>=3.0.0 <7.0.0'
+  serverpod_test: 3.4.14
+  test: ^1.25.5
+
+serverpod:
+  scripts:
+    # Starts the server and applies migrations
+    start: dart bin/main.dart --apply-migrations
+
+
