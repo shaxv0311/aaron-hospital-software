@@ -1600,8 +1600,12 @@ class _ReportState extends State<ReportForm> {
                                     horizontal: 10,
                                     vertical: 2,
                                   ),
+                                  rowPadding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
                                   headerHeight: 36,
-                                  minRowHeight: 44,
+                                  minRowHeight: 60,
                                   columns: const [
                                     ResponsiveTableColumn(
                                       label: 'Test',
@@ -1634,7 +1638,7 @@ class _ReportState extends State<ReportForm> {
                                           overflow: TextOverflow.ellipsis,
                                         ),
                                         SizedBox(
-                                          height: 40,
+                                          height: 44,
                                           child: TextFormField(
                                             textAlignVertical:
                                                 TextAlignVertical.center,
@@ -1646,12 +1650,16 @@ class _ReportState extends State<ReportForm> {
                                               t['key'].toString(),
                                             ),
                                             decoration: const InputDecoration(
+                                              constraints:
+                                                  BoxConstraints.tightFor(
+                                                    height: 44,
+                                                  ),
                                               fillColor: Colors.white,
                                               hintText: 'Enter result',
                                               contentPadding:
                                                   EdgeInsets.symmetric(
                                                     horizontal: 10,
-                                                    vertical: 6,
+                                                    vertical: 12,
                                                   ),
                                             ),
                                             onChanged: (v) => setState(
@@ -1660,7 +1668,7 @@ class _ReportState extends State<ReportForm> {
                                           ),
                                         ),
                                         SizedBox(
-                                          height: 40,
+                                          height: 44,
                                           child: TextFormField(
                                             textAlignVertical:
                                                 TextAlignVertical.center,
@@ -1674,12 +1682,16 @@ class _ReportState extends State<ReportForm> {
                                                 unitEdits[t['key']] ??
                                                 '${t['unit'] ?? ''}',
                                             decoration: const InputDecoration(
+                                              constraints:
+                                                  BoxConstraints.tightFor(
+                                                    height: 44,
+                                                  ),
                                               fillColor: Colors.white,
                                               hintText: 'Unit',
                                               contentPadding:
                                                   EdgeInsets.symmetric(
                                                     horizontal: 10,
-                                                    vertical: 6,
+                                                    vertical: 12,
                                                   ),
                                             ),
                                             onChanged: (v) =>

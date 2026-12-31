@@ -97,6 +97,7 @@ class ResponsiveDataTable extends StatefulWidget {
     required this.rows,
     this.emptyMessage = 'No matching records',
     this.cellPadding = const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+    this.rowPadding,
     this.headerHeight = 44,
     this.minRowHeight = 48,
     this.headingColor = surface,
@@ -108,6 +109,7 @@ class ResponsiveDataTable extends StatefulWidget {
   final List<List<Widget>> rows;
   final String emptyMessage;
   final EdgeInsets cellPadding;
+  final EdgeInsets? rowPadding;
   final double headerHeight;
   final double minRowHeight;
   final Color headingColor;
@@ -217,7 +219,7 @@ class _ResponsiveDataTableState extends State<ResponsiveDataTable> {
                   SizedBox(
                     width: layout.columnWidths[i],
                     child: Padding(
-                      padding: widget.cellPadding,
+                      padding: widget.rowPadding ?? widget.cellPadding,
                       child: Align(
                         alignment: columns[i].alignment,
                         child: DefaultTextStyle(

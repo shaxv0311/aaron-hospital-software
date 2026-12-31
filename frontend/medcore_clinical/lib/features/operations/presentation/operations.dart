@@ -139,7 +139,6 @@ class _OperationsState extends State<Operations> {
     );
   }
 
-  String status = 'All';
   Future<void> templateEditor(String section, [HospitalEntry? original]) async {
     final e =
         original?.copyWith() ??
@@ -726,7 +725,7 @@ class _OperationsState extends State<Operations> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'View, edit, print, and create discharge summaries linked to patient records and finalized laboratory reports.',
+                      'View, edit, print, and create discharge summaries linked to patient records and laboratory reports.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   ],
@@ -745,91 +744,62 @@ class _OperationsState extends State<Operations> {
           margin: EdgeInsets.zero,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            child: LayoutBuilder(
-              builder: (_, bounds) {
-                final width = bounds.maxWidth < 368 ? bounds.maxWidth : 180.0;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.end,
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final v in ['All', 'Draft', 'Finalized'])
-                              SizedBox(
-                                height: 40,
-                                child: ChoiceChip(
-                                  showCheckmark: false,
-                                  materialTapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 6,
-                                    vertical: 9,
-                                  ),
-                                  label: Text(v),
-                                  selected: v == status,
-                                  onSelected: (_) => setState(() {
-                                    status = v;
-                                    _summaryPage = 1;
-                                  }),
-                                ),
-                              ),
-                          ],
-                        ),
-                        for (final start in [true, false])
-                          SizedBox(
-                            width: width,
-                            child: AppDatePickerField(
-                              label: start ? 'From Date' : 'To Date',
-                              value: start ? fromDate : toDate,
-                              allowClear: true,
-                              compact: true,
-                              firstDate: start
-                                  ? DateTime(1900)
-                                  : fromDate ?? DateTime(1900),
-                              lastDate: DateTime(2100, 12, 31),
-                              initialDate: start ? null : fromDate,
-                              onChanged: (d) => setState(() {
-                                if (start) {
-                                  fromDate = d;
-                                } else {
-                                  toDate = d;
-                                }
-                                _summaryPage = 1;
-                              }),
-                            ),
-                          ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (final start in [true, false]) ...[
                         SizedBox(
-                          height: 40,
-                          child: OutlinedButton(
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                              ),
-                            ),
-                            onPressed: () => setState(() {
-                              fromDate = null;
-                              toDate = null;
+                          width: 180,
+                          child: AppDatePickerField(
+                            label: start ? 'From Date' : 'To Date',
+                            value: start ? fromDate : toDate,
+                            allowClear: true,
+                            compact: true,
+                            firstDate: start
+                                ? DateTime(1900)
+                                : fromDate ?? DateTime(1900),
+                            lastDate: DateTime(2100, 12, 31),
+                            initialDate: start ? null : fromDate,
+                            onChanged: (d) => setState(() {
+                              if (start) {
+                                fromDate = d;
+                              } else {
+                                toDate = d;
+                              }
                               _summaryPage = 1;
                             }),
-                            child: const Text('Clear Dates'),
                           ),
                         ),
+                        const SizedBox(width: 8),
                       ],
-                    ),
-                    if (dateError != null)
-                      Text(
-                        dateError,
-                        style: const TextStyle(color: Color(0xffba1a1a)),
+                      SizedBox(
+                        height: 40,
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onPressed: () => setState(() {
+                            fromDate = null;
+                            toDate = null;
+                            _summaryPage = 1;
+                          }),
+                          child: const Text('Clear Dates'),
+                        ),
                       ),
-                  ],
-                );
-              },
+                    ],
+                  ),
+                ),
+                if (dateError != null)
+                  Text(
+                    dateError,
+                    style: const TextStyle(color: Color(0xffba1a1a)),
+                  ),
+              ],
             ),
           ),
         ),
@@ -865,7 +835,7 @@ class _OperationsState extends State<Operations> {
                   columns: const [
                     ResponsiveTableColumn(
                       label: 'Summary Number',
-                      minWidth: 118,
+                      minWidth: 160,
                     ),
                     ResponsiveTableColumn(label: 'OP.No', minWidth: 84),
                     ResponsiveTableColumn(
@@ -882,11 +852,6 @@ class _OperationsState extends State<Operations> {
                       label: 'D.O.D',
                       minWidth: 104,
                       flex: 0.8,
-                    ),
-                    ResponsiveTableColumn(
-                      label: 'Status',
-                      minWidth: 86,
-                      flex: 0.7,
                     ),
                     ResponsiveTableColumn(
                       label: 'Actions',
@@ -914,8 +879,7 @@ class _OperationsState extends State<Operations> {
       ..sort((a, b) => (b.id ?? 0).compareTo(a.id ?? 0));
     final rows = <List<Widget>>[];
     for (final e in sorted) {
-      if ((filter == null || filter == e.patientId) &&
-          (status == 'All' || e.locked == (status == 'Finalized'))) {
+      if (filter == null || filter == e.patientId) {
         final row = summaryRow(e);
         if (row != null) rows.add(row);
       }
@@ -992,11 +956,6 @@ class _OperationsState extends State<Operations> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      Text(
-        e.locked ? 'Finalized' : 'Draft',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
       Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1010,7 +969,7 @@ class _OperationsState extends State<Operations> {
             TextButton(
               style: actionStyle,
               onPressed: () => compose(e),
-              child: const Text('Edit Draft'),
+              child: const Text('Edit'),
             ),
           ],
           const SizedBox(width: 4),

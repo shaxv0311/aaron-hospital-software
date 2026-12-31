@@ -68,11 +68,12 @@ class CompactRangeFields extends StatelessWidget {
         decoration: labeled
             ? const InputDecoration()
             : InputDecoration(
+                constraints: const BoxConstraints.tightFor(height: 44),
                 fillColor: Colors.white,
                 hintText: hint,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 10,
-                  vertical: 6,
+                  vertical: 12,
                 ),
               ),
         onChanged: (v) => update(v.trim()),
@@ -82,7 +83,7 @@ class CompactRangeFields extends StatelessWidget {
             ? LabeledField(label, field)
             : Semantics(
                 label: label,
-                child: SizedBox(height: 40, child: field),
+                child: SizedBox(height: 44, child: field),
               ),
       );
     }
