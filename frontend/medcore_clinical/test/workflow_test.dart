@@ -64,8 +64,6 @@ final syntheticReportLines = [
 
 class Fixtures extends Fake implements Registry {
   @override
-  Future<void> login(String email, String password) async {}
-  @override
   Future<int> nextNumber(int year) async => 2;
   @override
   Future<List<Patient>> patients() async => [
@@ -321,10 +319,6 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await capture(12);
-      await tester.enterText(find.byType(EditableText).first, 'test');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await capture(13);
       await tester.tap(
         size.width < 1200

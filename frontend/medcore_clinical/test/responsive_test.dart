@@ -55,12 +55,6 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      if (Platform.environment['CAPTURE_UI'] == '1') {
-        await captureResponsive(tester, 'medcore_clinical', '12_login', size);
-      }
-      await tester.enterText(find.byType(EditableText).first, 'test');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
       final shell = tester.state(find.byType(Scaffold).first);
       final header = tester.state(find.byType(AppBar).first);

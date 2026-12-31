@@ -116,10 +116,12 @@ class ServerRegistry implements Registry, SessionRegistry, PublicBranding {
       _write(client.records.save(entry));
   @override
   Future<void> login(String email, String password) async {
+    // Existing installations may use a full email for their shared login.
+    final username = email.trim();
     final result = await client.emailIdp.login(
-      email: email.contains('@')
-          ? email.trim()
-          : '${email.trim().toLowerCase()}@lab.aaron.invalid',
+      email: username.contains('@')
+          ? username
+          : '${username.toLowerCase()}@lab.aaron.invalid',
       password: password,
     );
     await client.auth.updateSignedInUser(result);

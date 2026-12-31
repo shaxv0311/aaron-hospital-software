@@ -13,28 +13,24 @@ class Stub extends Fake implements Registry {
   @override
   Future<int> nextNumber(int year) async => 1;
   @override
-  Future<void> login(String email, String password) async {}
-  @override
   Future<List<Patient>> patients() async => [];
   @override
   Future<List<LabReport>> reports() async => [];
 }
 
 void main() {
-  test('Failed sign-in and retry do not expose exception details', () async {
+  test('Failed request and retry do not expose exception details', () async {
     final c = RegistryController(Stub());
     expect(
       await c.execute(() async {
         throw StateError('private diagnostic');
-      }, login: true),
+      }),
       isFalse,
     );
     expect(c.error.value, isNot(contains('private diagnostic')));
-    expect(c.authorized, isFalse);
     expect(c.busy.value, isFalse);
-    expect(await c.execute(c.refreshData), isTrue);
+    await c.initialize();
     expect(c.error.value, isEmpty);
-    expect(c.authorized, isTrue);
   });
   test(
     'In-flight submissions block a duplicate and release after a failure',
@@ -80,16 +76,7 @@ void main() {
     Get.testMode = true;
     await tester.pumpWidget(HospitalApp(Stub()));
     await tester.pumpAndSettle();
-    expect(find.text('Sign in to Aaron Hospital'), findsOneWidget);
-    expect(find.text('Login →'), findsOneWidget);
-    expect(find.text('MedLab Pro'), findsNothing);
-    await tester.tap(find.text('Login →'));
-    await tester.pumpAndSettle();
-    expect(find.text('Enter your username and password.'), findsOneWidget);
-    await tester.enterText(find.byType(EditableText).first, 'test');
-    await tester.enterText(find.byType(EditableText).last, 'synthetic');
-    await tester.tap(find.text('Login →'));
-    await tester.pumpAndSettle();
+    expect(find.text('Logout'), findsNothing);
     expect(find.byTooltip('Add Patient'), findsOneWidget);
     await tester.tap(find.byTooltip('Add Patient'));
     await tester.pumpAndSettle();

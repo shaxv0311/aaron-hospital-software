@@ -74,9 +74,6 @@ class StressFixtures extends Fake implements Registry, LabAccountRegistry {
   }
 
   @override
-  Future<void> login(String email, String password) async {}
-
-  @override
   Future<int> nextNumber(int year) async => 999999;
 
   @override
@@ -274,9 +271,6 @@ void main() {
 
       await tester.pumpWidget(HospitalApp(StressFixtures(patientCount: 120)));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'doctor');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
 
       // Verify Patients full width (16px desktop outlet padding), toolbar, actions & header alignment.
@@ -396,9 +390,6 @@ void main() {
 
     await tester.pumpWidget(HospitalApp(StressFixtures(empty: true)));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(EditableText).first, 'doctor');
-    await tester.enterText(find.byType(EditableText).last, 'synthetic');
-    await tester.tap(find.text('Login →'));
     await tester.pumpAndSettle();
     expect(find.text('No matching records'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -416,9 +407,6 @@ void main() {
 
       await tester.pumpWidget(HospitalApp(StressFixtures()));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'doctor');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
 
       Get.offAllNamed('/reports');
@@ -492,9 +480,6 @@ void main() {
 
       await tester.pumpWidget(HospitalApp(StressFixtures(patientCount: 25)));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'doctor');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
 
       expect(find.text('Showing 1–12 of 25 records'), findsOneWidget);
@@ -625,9 +610,6 @@ void main() {
         HospitalApp(StressFixtures(patientCount: 2, templateCount: 15)),
       );
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'doctor');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
 
       Get.offAllNamed('/templates');
@@ -656,9 +638,6 @@ void main() {
 
       await tester.pumpWidget(HospitalApp(StressFixtures()));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'doctor');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
 
       Get.offAllNamed('/discharges');
@@ -695,9 +674,6 @@ void main() {
         HospitalApp(StressFixtures(failDischarges: true)),
       );
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'doctor');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
       Get.offAllNamed('/discharges');
       await tester.pumpAndSettle();
@@ -712,7 +688,7 @@ void main() {
   );
 
   testWidgets(
-    'Laboratory Software Login: default username, initial password, eye toggle, retain/update password & full-width button',
+    'Laboratory Software Login: default username, masked status, eye toggle, retain/update password & full-width button',
     (tester) async {
       Get.testMode = true;
       await _loadFonts(tester);
@@ -727,16 +703,13 @@ void main() {
       );
       await tester.pumpWidget(HospitalApp(repo));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'doctor');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
 
       Get.offAllNamed('/settings');
       await tester.pumpAndSettle();
 
       // 1. Default View: Username and initial setup password pre-filled in read-only mode;
-      //    Save Login button hidden; Edit icon visible in top-right corner; eye icon toggles initial password.
+      //    Save Login button hidden; Edit icon visible in top-right corner; no saved password is displayed.
       final userFieldFinder = find.byKey(const ValueKey('lab-username-field'));
       final passFieldFinder = find.byKey(const ValueKey('lab-password-field'));
       final toggleFinder = find.byKey(
@@ -763,21 +736,9 @@ void main() {
       expect(userDefaultWidget.readOnly, isTrue);
       expect(userDefaultWidget.controller!.text, 'lab.medcore');
 
-      final passDefaultWidget = tester.widget<TextField>(passFieldFinder);
-      expect(passDefaultWidget.readOnly, isTrue);
-      expect(passDefaultWidget.controller!.text, 'InitialLabPass!1');
-      expect(passDefaultWidget.obscureText, isTrue);
-
-      // Eye toggle works in Default View when initial password is securely available.
-      expect(find.byTooltip('Show Password'), findsOneWidget);
-      await tester.tap(toggleFinder);
-      await tester.pumpAndSettle();
-      expect(tester.widget<TextField>(passFieldFinder).obscureText, isFalse);
-      expect(find.byTooltip('Hide Password'), findsOneWidget);
-      await tester.tap(toggleFinder);
-      await tester.pumpAndSettle();
-      expect(tester.widget<TextField>(passFieldFinder).obscureText, isTrue);
-
+      expect(find.text('Password configured'), findsOneWidget);
+      expect(find.text('InitialLabPass!1'), findsNothing);
+      expect(toggleFinder, findsNothing);
       // Edit icon sits to the right of the section heading; fields sit below it.
       final editBox = tester.getRect(editBtnFinder);
       final userBox = tester.getRect(userFieldFinder);
@@ -813,10 +774,7 @@ void main() {
         tester.widget<TextField>(userFieldFinder).controller!.text,
         'lab.medcore',
       );
-      expect(
-        tester.widget<TextField>(passFieldFinder).controller!.text,
-        'InitialLabPass!1',
-      );
+      expect(find.text('Password configured'), findsOneWidget);
 
       // 3. Re-enter Edit Mode: Eye toggle preserves text & cursor, invalid short password rejected.
       await tester.ensureVisible(editBtnFinder);
@@ -897,10 +855,7 @@ void main() {
       expect(repo.storedLabPassword, 'UpdatedLabPass1!');
       expect(saveBtnFinder, findsNothing);
       expect(tester.widget<TextField>(userFieldFinder).readOnly, isTrue);
-      expect(
-        tester.widget<TextField>(passFieldFinder).controller!.text,
-        'Password configured',
-      );
+      expect(find.text('Password configured'), findsOneWidget);
       expect(tester.widget<TextField>(passFieldFinder).obscureText, isFalse);
 
       // 6. Leaving Settings and reopening keeps updated username & "Password configured" in Default Read-Only View.
@@ -920,10 +875,7 @@ void main() {
         tester.widget<TextField>(userFieldFinder).controller!.text,
         'lab.updated',
       );
-      expect(
-        tester.widget<TextField>(passFieldFinder).controller!.text,
-        'Password configured',
-      );
+      expect(find.text('Password configured'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -944,9 +896,6 @@ void main() {
       );
       await tester.pumpWidget(HospitalApp(repo));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'doctor');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.text('Login →'));
       await tester.pumpAndSettle();
 
       Get.offAllNamed('/settings');
@@ -966,10 +915,7 @@ void main() {
         'medlab.user',
       );
       expect(tester.widget<TextField>(userField).readOnly, isTrue);
-      expect(
-        tester.widget<TextField>(passField).controller!.text,
-        'Password configured',
-      );
+      expect(find.text('Password configured'), findsOneWidget);
       expect(tester.widget<TextField>(passField).readOnly, isTrue);
       expect(tester.widget<TextField>(passField).obscureText, isFalse);
       expect(

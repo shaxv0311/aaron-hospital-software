@@ -286,9 +286,7 @@ class EndpointDoctor extends EndpointHospital {
         {},
       );
 
-  /// Returns the current laboratory login username and, only when securely
-  /// configured on the server and still matching the un-changed initial hash,
-  /// the initial setup password. Never exposes password hashes.
+  /// Returns the shared username without password or hash.
   _i2.Future<Map<String, String>> labLoginStatus() =>
       caller.callServerEndpoint<Map<String, String>>(
         'doctor',

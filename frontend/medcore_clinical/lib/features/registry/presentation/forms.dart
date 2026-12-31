@@ -445,9 +445,7 @@ Future<Patient?> editPatient(
                     }
                     Patient? saved;
                     if (await c.execute(() async {
-                          final epoch = c.epoch;
                           saved = await c.repo.save(p);
-                          if (epoch != c.epoch) return;
                           final index = c.patients.indexWhere(
                             (a) => a.id == saved!.id,
                           );

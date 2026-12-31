@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:aaron_hospital_server/src/access.dart';
+import 'package:crypto/crypto.dart';
+import 'package:serverpod/serverpod.dart' show Scope;
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 import 'package:test/test.dart';
@@ -7,6 +11,47 @@ import 'test_tools/serverpod_test_tools.dart';
 
 void main() {
   withServerpod('Hospital', (builder, api) {
+    test(
+      'Clinical access requires local development or the private gateway',
+      () async {
+        final token = 'clinical-${'a' * 64}';
+        bool allowed(
+          String mode,
+          String address,
+          String value, {
+          String? origin,
+          String? digest,
+        }) => trustedClinicalRequest(
+          mode: mode,
+          peer: InternetAddress(address),
+          url: Uri.parse('http://localhost:8080/shared'),
+          origin: origin,
+          token: value,
+          gatewayDigest:
+              digest ?? sha256.convert(utf8.encode(token)).toString(),
+        );
+        expect(allowed('development', '127.0.0.1', 'clinical-local'), isTrue);
+        expect(
+          allowed(
+            'development',
+            '::1',
+            'clinical-local',
+            origin: 'https://other.invalid',
+          ),
+          isFalse,
+        );
+        expect(allowed('development', '192.0.2.1', 'clinical-local'), isFalse);
+        expect(allowed('production', '127.0.0.1', 'clinical-local'), isFalse);
+        expect(allowed('production', '192.0.2.1', token), isFalse);
+        expect(allowed('production', '127.0.0.1', token, digest: ''), isFalse);
+        expect(allowed('production', '127.0.0.1', token), isTrue);
+        await expectLater(api.shared.patients(builder), throwsA(anything));
+        await expectLater(
+          api.doctor.configureLab(builder, 'blocked', 'BlockedUser1!'),
+          throwsA(anything),
+        );
+      },
+    );
     test('One patient, restricted draft and immutable release', () async {
       final session = builder.build();
       try {
@@ -20,7 +65,10 @@ void main() {
         await session.close();
       }
       final doctor = builder.copyWith(
-        authentication: AuthenticationOverride.authenticationInfo('doctor', {}),
+        authentication: AuthenticationOverride.authenticationInfo(
+          'clinical-network',
+          {const Scope('hospital.clinical')},
+        ),
       );
       final lab = builder.copyWith(
         authentication: AuthenticationOverride.authenticationInfo('lab', {}),
@@ -430,8 +478,8 @@ void main() {
           try {
             final doctor = builder.copyWith(
               authentication: AuthenticationOverride.authenticationInfo(
-                'doctor',
-                {},
+                'clinical-network',
+                {const Scope('hospital.clinical')},
               ),
             );
             final lab = builder.copyWith(
@@ -455,7 +503,7 @@ void main() {
               throwsA(anything),
             );
 
-            // Setup doctor staff row so DoctorEndpoint.authorize passes.
+            // A legacy doctor password must not grant clinical access.
             final session = builder.build();
             try {
               await Staff.db.insertRow(
@@ -466,6 +514,18 @@ void main() {
               await session.close();
             }
 
+            final legacy = builder.copyWith(
+              authentication: AuthenticationOverride.authenticationInfo(
+                'doctor',
+                {},
+              ),
+            );
+            expect(await api.shared.hasAccess(legacy, false), isFalse);
+            await expectLater(api.shared.patients(legacy), throwsA(anything));
+            await expectLater(
+              api.doctor.configureLab(legacy, 'blocked', 'BlockedUser1!'),
+              throwsA(anything),
+            );
             // First-time setup requires a non-empty password.
             await expectLater(
               api.doctor.configureLab(doctor, 'lab.initial', ''),
@@ -480,7 +540,7 @@ void main() {
             );
             final status1 = await api.doctor.labLoginStatus(doctor);
             expect(status1['username'], 'lab.initial');
-            expect(status1.containsKey('passwordHash'), isFalse);
+            expect(status1.keys, ['username']);
 
             // Username-only update retains existing password and updates login email.
             await api.doctor.configureLab(doctor, 'lab.renamed', '');

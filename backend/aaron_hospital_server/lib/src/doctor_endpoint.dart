@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 import 'package:serverpod/serverpod.dart';
@@ -25,9 +23,7 @@ class DoctorEndpoint extends HospitalEndpoint {
     return rows;
   }
 
-  /// Returns the current laboratory login username and, only when securely
-  /// configured on the server and still matching the un-changed initial hash,
-  /// the initial setup password. Never exposes password hashes.
+  /// The password and its hash never leave the identity provider.
   Future<Map<String, String>> labLoginStatus(Session s) async {
     await authorize(s, doctor: true);
     final staff = await Staff.db.findFirstRow(
@@ -36,61 +32,16 @@ class DoctorEndpoint extends HospitalEndpoint {
       orderBy: (t) => t.id,
       orderDescending: true,
     );
-    final configuredUser = Platform.environment['AARON_INITIAL_LAB_USERNAME']
-        ?.trim()
-        .toLowerCase();
-    final configuredPass =
-        s.passwords['initialLabPassword'] ??
-        Platform.environment['AARON_INITIAL_LAB_PASSWORD'];
-
-    if (staff == null) {
-      final initialUser = configuredUser ?? '';
-      return {
-        'username': initialUser,
-        if (initialUser.isNotEmpty &&
-            configuredPass != null &&
-            configuredPass.isNotEmpty)
-          'initialPassword': configuredPass,
-      };
-    }
-
-    UuidValue? authUserId;
-    try {
-      authUserId = UuidValue.fromString(staff.identity);
-    } catch (_) {
-      authUserId = null;
-    }
-    final account = authUserId == null
-        ? null
-        : await EmailAccount.db.findFirstRow(
-            s,
-            where: (t) => t.authUserId.equals(authUserId!),
-          );
-    if (account == null) {
-      return {'username': configuredUser ?? ''};
-    }
-
-    final email = account.email;
-    final username = email.endsWith(_labEmailDomain)
-        ? email.substring(0, email.length - _labEmailDomain.length)
-        : email;
-
-    String? initialPassword;
-    if (configuredPass != null && configuredPass.isNotEmpty) {
-      final auth = AuthServices.instance;
-      final stillInitial = await auth.emailIdp.utils.hashUtil
-          .validateHashFromString(
-            secret: configuredPass,
-            hashString: account.passwordHash,
-          );
-      if (stillInitial) {
-        initialPassword = configuredPass;
-      }
-    }
-
+    if (staff == null) return {'username': ''};
+    final account = await EmailAccount.db.findFirstRow(
+      s,
+      where: (t) => t.authUserId.equals(UuidValue.fromString(staff.identity)),
+    );
+    final email = account?.email ?? '';
     return {
-      'username': username,
-      'initialPassword': ?initialPassword,
+      'username': email.endsWith(_labEmailDomain)
+          ? email.substring(0, email.length - _labEmailDomain.length)
+          : email,
     };
   }
 
@@ -133,17 +84,7 @@ class DoctorEndpoint extends HospitalEndpoint {
               t.authUserId.equals(UuidValue.fromString(primary.identity)),
           transaction: tx,
         );
-        for (final extra in users.skip(1)) {
-          await Staff.db.deleteRow(s, extra, transaction: tx);
-          await auth.emailIdp.admin.deleteEmailAccountByAuthUserId(
-            s,
-            authUserId: UuidValue.fromString(extra.identity),
-            transaction: tx,
-          );
-        }
-        if (existingAccount == null) {
-          await Staff.db.deleteRow(s, primary, transaction: tx);
-        }
+        // Retain legacy records. Only the most recent lab identity is active.
       }
 
       final collision = await EmailAccount.db.findFirstRow(

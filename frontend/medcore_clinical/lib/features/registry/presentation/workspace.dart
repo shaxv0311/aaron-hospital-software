@@ -117,13 +117,6 @@ class Workspace extends GetView<RegistryController> {
                 ),
               ),
             ),
-            ListTile(
-              iconColor: Theme.of(context).colorScheme.error,
-              textColor: Theme.of(context).colorScheme.error,
-              leading: const Icon(Icons.logout),
-              title: const Text('Logout'),
-              onTap: c.logout,
-            ),
           ],
         ),
       ),

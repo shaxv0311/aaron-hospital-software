@@ -4,15 +4,8 @@ import 'access.dart';
 
 class SharedEndpoint extends HospitalEndpoint {
   /// Validate the application assignment without returning clinical records.
-  Future<bool> hasAccess(Session s, bool laboratory) async {
-    final identity = s.authenticated?.userIdentifier;
-    if (identity == null) return false;
-    final staff = await Staff.db.findFirstRow(
-      s,
-      where: (t) => t.identity.equals(identity),
-    );
-    return staff != null && (laboratory ? staff.lab : staff.doctor);
-  }
+  Future<bool> hasAccess(Session s, bool laboratory) =>
+      hospitalAccess(s, doctor: !laboratory, lab: laboratory);
 
   /// A page of patients or reports. Detail requests use the same access checks.
   Future<DirectoryResult> directory(

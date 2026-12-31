@@ -41,10 +41,7 @@ class BrandRepo extends Stub {
 }
 
 class StartupRepo extends BrandRepo implements SessionRegistry, PublicBranding {
-  bool authenticated = false;
   int calls = 0;
-  @override
-  Future<bool> restore() async => authenticated;
   @override
   Future<Map<String, String>> publicBrand() async => {'name': 'Public Clinic'};
   @override
@@ -55,14 +52,10 @@ class StartupRepo extends BrandRepo implements SessionRegistry, PublicBranding {
 
   @override
   void invalidateSettings() {}
-  @override
-  set onExpired(void Function()? callback) {}
 }
 
 void main() {
-  testWidgets('default sign-in and authenticated sidebar use local branding', (
-    tester,
-  ) async {
+  testWidgets('startup and sidebar use local branding', (tester) async {
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -72,27 +65,6 @@ void main() {
     await tester.pumpWidget(HospitalApp(repo));
     await tester.pumpAndSettle();
     expect(find.text('Aaron Hospital'), findsOneWidget);
-    expect(find.text('Sign in to Aaron Hospital'), findsOneWidget);
-    expect(find.text('Sign in with your hospital credentials'), findsOneWidget);
-    expect(find.text('Doctor Patient Management Software'), findsOneWidget);
-    expect(find.text('Aaron Hospital • Clinical workstation'), findsOneWidget);
-    expect(find.textContaining('MedCore Clinical'), findsNothing);
-    expect(find.textContaining('MedLab Pro'), findsNothing);
-    expect(
-      tester
-          .widgetList<HospitalLogo>(find.byType(HospitalLogo))
-          .map((logo) => logo.size),
-      [40, 64],
-    );
-    expect(
-      tester.widgetList<Title>(find.byType(Title)).last.title,
-      'Aaron Hospital — Patient Management',
-    );
-    await tester.enterText(find.byType(EditableText).first, 'test');
-    await tester.enterText(find.byType(EditableText).last, 'synthetic');
-    await tester.tap(find.textContaining('Login').first);
-    await tester.pumpAndSettle();
-    expect(find.text('Aaron Hospital'), findsOneWidget);
     expect(find.text(moduleName), findsOneWidget);
     final logo = tester.widget<HospitalLogo>(find.byType(HospitalLogo));
     expect(logo.size, 40);
@@ -100,32 +72,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'public branding before sign-in and resume after session restoration',
-    (tester) async {
-      final repo = StartupRepo();
-      final c = RegistryController(repo);
-      expect(await c.initialize(), isFalse);
-      await tester.pump();
-      expect(c.brand.value.name, 'Public Clinic');
-      expect(repo.calls, 0);
-      repo.authenticated = true;
-      repo.saved = HospitalEntry(
-        kind: 'settings',
-        title: 'Restored',
-        content: '{}',
-      );
-      final restored = RegistryController(repo);
-      expect(await restored.initialize(), isTrue);
-      await tester.pump();
-      expect(restored.brand.value.name, 'Restored');
-      repo.saved!.title = 'Renamed elsewhere';
-      await restored.refreshBrand(fresh: true);
-      expect(restored.brand.value.name, 'Renamed elsewhere');
-      expect(repo.calls, 2);
-      expect(restored.loadingSettings.value, isFalse);
-    },
-  );
+  testWidgets('settings branding on startup and resume', (tester) async {
+    final repo = StartupRepo();
+    repo.saved = HospitalEntry(
+      kind: 'settings',
+      title: 'Restored',
+      content: '{}',
+    );
+    final restored = RegistryController(repo);
+    await restored.initialize();
+    await tester.pump();
+    expect(restored.brand.value.name, 'Restored');
+    repo.saved!.title = 'Renamed elsewhere';
+    await restored.refreshBrand(fresh: true);
+    expect(restored.brand.value.name, 'Renamed elsewhere');
+    expect(repo.calls, 2);
+    expect(restored.loadingSettings.value, isFalse);
+  });
 
   tearDown(Get.reset);
   test('blank name and corrupt data fall back, PNG and JPEG decode', () {
@@ -183,9 +146,6 @@ void main() {
         );
       await tester.pumpWidget(HospitalApp(repo));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(EditableText).first, 'test');
-      await tester.enterText(find.byType(EditableText).last, 'synthetic');
-      await tester.tap(find.textContaining('Login').first);
       await tester.pumpAndSettle();
       expect(find.text('Clinic'), findsOneWidget);
       expect(
@@ -243,15 +203,9 @@ void main() {
       );
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Logout'));
-      await tester.pumpAndSettle();
-      expect(find.text('Sign in to ${name.trim()}'), findsOneWidget);
-      expect(
-        tester.widget<HospitalLogo>(find.byType(HospitalLogo).first).bytes,
-        picker.bytes,
-      );
+      expect(find.text('Logout'), findsNothing);
       final reopened = RegistryController(repo);
-      await reopened.signIn('test', 'synthetic');
+      await reopened.initialize();
       await reopened.refreshBrand();
       expect(reopened.brand.value.name, name.trim());
       expect(reopened.brand.value.logo, picker.bytes);

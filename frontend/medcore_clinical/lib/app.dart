@@ -8,7 +8,6 @@ import 'package:get/get.dart';
 
 import 'config.dart';
 import 'branding.dart';
-import 'features/auth/presentation/login.dart';
 import 'features/registry/presentation/controller.dart';
 import 'features/registry/presentation/forms.dart';
 import 'features/registry/presentation/workspace.dart';
@@ -24,10 +23,7 @@ class HospitalApp extends StatefulWidget {
 class _HospitalAppState extends State<HospitalApp> with WidgetsBindingObserver {
   @override
   Future<bool> didPushRouteInformation(RouteInformation info) async {
-    if (pending) return true;
-    final location = controller.authorized
-        ? destination(info.uri.toString())
-        : '/login';
+    final location = destination(info.uri.toString());
     if (details.currentLocation == location) return true;
     details.browserLocation = location;
     controller.query.value = '';
@@ -43,25 +39,18 @@ class _HospitalAppState extends State<HospitalApp> with WidgetsBindingObserver {
         details.currentLocation != location) {
       Get.offAllNamed(location);
     }
-    if (!controller.authorized) {
-      SystemNavigator.routeInformationUpdated(
-        uri: Uri.parse('/login'),
-        replace: true,
-      );
-    }
     return true;
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && !pending) {
+    if (state == AppLifecycleState.resumed) {
       controller.refreshBrand(fresh: true);
     }
   }
 
   late final controller = RegistryController(widget.repository);
   late final String requested;
-  bool pending = true, offline = false;
 
   @override
   void initState() {
@@ -76,22 +65,8 @@ class _HospitalAppState extends State<HospitalApp> with WidgetsBindingObserver {
     if (kIsWeb) {
       SystemNavigator.selectMultiEntryHistory();
     }
-    if (controller.session == null) {
-      pending = false;
-    } else {
-      initialize();
-    }
-  }
-
-  Future<void> initialize() async {
-    try {
-      final authenticated = await controller.initialize();
-      if (!mounted) return;
-      if (authenticated) active.value = baseRoute(requested);
-      setState(() => pending = false);
-    } catch (_) {
-      if (mounted) setState(() => offline = true);
-    }
+    active.value = baseRoute(requested);
+    controller.initialize();
   }
 
   final details = _DetailObserver();
@@ -100,7 +75,7 @@ class _HospitalAppState extends State<HospitalApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    controller.session?.onExpired = null;
+
     details.title.dispose();
     details.topRoute.dispose();
     active.dispose();
@@ -109,51 +84,22 @@ class _HospitalAppState extends State<HospitalApp> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    if (pending) {
-      return Directionality(
-        textDirection: TextDirection.ltr,
-        child: Material(
-          color: surface,
-          child: Center(
-            child: offline
-                ? GestureDetector(
-                    onTap: () {
-                      setState(() => offline = false);
-                      initialize();
-                    },
-                    child: const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Text(
-                        'Connection unavailable. Retry',
-                        style: TextStyle(color: teal, fontSize: 18),
-                      ),
-                    ),
-                  )
-                : const CircularProgressIndicator(color: teal),
-          ),
-        ),
-      );
-    }
     late final GetMaterialApp app;
     app = GetMaterialApp(
       title: defaultWindowTitle,
       debugShowCheckedModeBanner: false,
       theme: theme,
-      initialRoute: controller.authorized ? requested : '/login',
+      initialRoute: requested,
       initialBinding: RegistryBinding(controller),
       navigatorObservers: [details],
       defaultTransition: Transition.noTransition,
       transitionDuration: Duration.zero,
       routingCallback: (event) {
         final name = baseRoute(event?.current ?? '');
-        if (name != '/login' && !menu.containsKey(name)) return;
+        if (!menu.containsKey(name)) return;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (!mounted) return;
-          active.value =
-              Get.find<RegistryController>().authorized &&
-                  menu.containsKey(name)
-              ? name
-              : null;
+          active.value = name;
         });
       },
       builder: (_, navigator) => BrandTitle(
@@ -181,10 +127,6 @@ class _HospitalAppState extends State<HospitalApp> with WidgetsBindingObserver {
         ),
       ),
       getPages: [
-        GetPage(
-          name: '/login',
-          page: () => Login(destination: requested),
-        ),
         for (final route in [
           ...menu.keys,
           '/patients/:id',
@@ -201,9 +143,6 @@ class _HospitalAppState extends State<HospitalApp> with WidgetsBindingObserver {
                     ModalRoute.of(ctx)?.settings.name ?? Get.currentRoute;
                 final location = destination(current);
                 final base = baseRoute(route);
-                if (!controller.authorized) {
-                  return Login(destination: location);
-                }
                 if (route.contains(':')) {
                   return _OpenDetail(location, controller, details);
                 }
@@ -281,7 +220,7 @@ class _OpenDetailState extends State<_OpenDetail> {
   }
 
   void _checkReturn() {
-    if (!completed || !mounted || !widget.c.authorized) return;
+    if (!completed || !mounted) return;
     if (identical(widget.details.topRoute.value, ownRoute) &&
         (ownRoute?.isCurrent ?? false)) {
       Get.offNamed(baseRoute(widget.location));
@@ -332,7 +271,7 @@ class _OpenDetailState extends State<_OpenDetail> {
             p = c.patients.firstWhere((item) => item.id == r!.patientId);
           }
         }
-        if (!mounted || !c.authorized) return;
+        if (!mounted) return;
         if (ownRoute != null && !ownRoute!.isCurrent) return;
         if (mounted) setState(() => loading = false);
         if (people) {
@@ -346,7 +285,7 @@ class _OpenDetailState extends State<_OpenDetail> {
         }
       }
       completed = true;
-      if (mounted && c.authorized && (ownRoute?.isCurrent ?? true)) {
+      if (mounted && (ownRoute?.isCurrent ?? true)) {
         Get.offNamed(base);
       }
     } catch (_) {
@@ -421,10 +360,7 @@ class _DetailObserver extends NavigatorObserver {
     currentLocation = location;
     if (kIsWeb && location != null && location != browserLocation) {
       final replace =
-          browserLocation == null ||
-          location == '/login' ||
-          browserLocation == '/login' ||
-          browserLocation!.contains('?compose=');
+          browserLocation == null || browserLocation!.contains('?compose=');
       browserLocation = location;
       SystemNavigator.routeInformationUpdated(
         uri: Uri.parse(location),

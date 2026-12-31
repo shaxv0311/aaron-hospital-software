@@ -1,38 +1,6 @@
 import 'package:aaron_hospital_client/aaron_hospital_client.dart';
-import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../domain/repository.dart';
-
-// Observe only final authorization failures, after Serverpod's own refresh.
-class HospitalClient extends Client {
-  HospitalClient(super.host)
-    : super(connectionTimeout: const Duration(seconds: 12));
-  void Function()? expired;
-  @override
-  Future<T> callServerEndpoint<T>(
-    String endpoint,
-    String method,
-    Map<String, dynamic> args, {
-    bool authenticated = true,
-  }) async {
-    final listener = expired;
-    try {
-      return await super.callServerEndpoint<T>(
-        endpoint,
-        method,
-        args,
-        authenticated: authenticated,
-      );
-    } on ServerpodClientException catch (e) {
-      if (authenticated &&
-          e.statusCode == 401 &&
-          identical(listener, expired)) {
-        listener?.call();
-      }
-      rethrow;
-    }
-  }
-}
 
 class ServerRegistry
     implements Registry, SessionRegistry, PublicBranding, LabAccountRegistry {
@@ -41,28 +9,6 @@ class ServerRegistry
   @override
   void invalidateSettings() => _reference.remove('settings');
   static const laboratory = false;
-  @override
-  set onExpired(void Function()? callback) => client.expired = callback;
-  @override
-  Future<bool> restore() async {
-    await client.auth.restore();
-    if (!client.auth.isAuthenticated) return false;
-    try {
-      final status = await client.auth.refreshAuthKey();
-      if (status == RefreshAuthKeyResult.failedOther) {
-        throw StateError('Connection failed');
-      }
-      if (status != RefreshAuthKeyResult.failedUnauthorized &&
-          await client.shared.hasAccess(laboratory)) {
-        return true;
-      }
-    } on ServerpodClientException catch (e) {
-      if (e.statusCode != 401) rethrow;
-    }
-    await client.auth.updateSignedInUser(null);
-    return false;
-  }
-
   final _pages = <PageQuery, Future<DirectoryPage>>{};
   final _reference = <String, (DateTime, Future<List<HospitalEntry>>)>{};
   @override
@@ -84,7 +30,7 @@ class ServerRegistry
 
   Future<T> _write<T>(Future<T> result) => result.whenComplete(invalidate);
 
-  final HospitalClient client;
+  final Client client;
   ServerRegistry(this.client);
   @override
   Future<int> nextNumber(int year) => client.shared.nextNumber(year);
@@ -117,32 +63,6 @@ class ServerRegistry
   @override
   Future<HospitalEntry> store(HospitalEntry entry) =>
       _write(client.records.save(entry));
-  @override
-  Future<void> login(String email, String password) async {
-    final result = await client.emailIdp.login(
-      email: email.contains('@')
-          ? email.trim()
-          : '${email.trim().toLowerCase()}@doctor.aaron.invalid',
-      password: password,
-    );
-    await client.auth.updateSignedInUser(result);
-    try {
-      if (!await client.shared.hasAccess(laboratory)) {
-        throw StateError('Access denied');
-      }
-    } catch (_) {
-      await logout();
-      rethrow;
-    }
-  }
-
-  @override
-  Future<void> logout() async {
-    invalidate();
-    if (!await client.auth.signOutDevice()) {
-      throw StateError('Revocation unavailable');
-    }
-  }
 
   @override
   Future<List<Patient>> patients() => client.shared.patients();

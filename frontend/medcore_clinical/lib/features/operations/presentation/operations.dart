@@ -681,8 +681,7 @@ class _OperationsState extends State<Operations> {
   }
 
   Future<void> compose([HospitalEntry? item]) async {
-    if (c.session != null &&
-        (!await c.execute(c.refreshData) || !mounted || !c.authorized)) {
+    if (c.session != null && (!await c.execute(c.refreshData) || !mounted)) {
       return;
     }
     await Navigator.of(context).push(
@@ -1339,8 +1338,6 @@ class _SettingsState extends State<SettingsForm> {
   late final data = decodeMap(entry.content);
   final TextEditingController _labUsernameController = TextEditingController();
   final TextEditingController _labPasswordController = TextEditingController();
-  final TextEditingController _labDefaultPasswordController =
-      TextEditingController();
   final FocusNode _labPasswordFocus = FocusNode();
   final FocusNode _eyeFocus = FocusNode(
     canRequestFocus: false,
@@ -1352,7 +1349,6 @@ class _SettingsState extends State<SettingsForm> {
   bool _savingLab = false;
   bool _hasExistingLabAccount = false;
   String _savedLabUsername = '';
-  String _initialPassword = '';
   String _labError = '';
   String _labSuccess = '';
 
@@ -1366,20 +1362,9 @@ class _SettingsState extends State<SettingsForm> {
   void dispose() {
     _labUsernameController.dispose();
     _labPasswordController.dispose();
-    _labDefaultPasswordController.dispose();
     _labPasswordFocus.dispose();
     _eyeFocus.dispose();
     super.dispose();
-  }
-
-  void _syncDefaultPasswordDisplay() {
-    if (_initialPassword.isNotEmpty) {
-      _labDefaultPasswordController.text = _initialPassword;
-    } else if (_hasExistingLabAccount) {
-      _labDefaultPasswordController.text = 'Password configured';
-    } else {
-      _labDefaultPasswordController.text = '';
-    }
   }
 
   Future<void> _loadLabStatus() async {
@@ -1393,15 +1378,12 @@ class _SettingsState extends State<SettingsForm> {
       final status = await (repo as LabAccountRegistry).labLoginStatus();
       if (!mounted) return;
       final existingUser = (status['username'] ?? '').trim();
-      final initialPass = status['initialPassword'] ?? '';
       setState(() {
         _loadingLabStatus = false;
         _savedLabUsername = existingUser;
         _hasExistingLabAccount = existingUser.isNotEmpty;
-        _initialPassword = initialPass;
         if (!_editingLab) {
           _labUsernameController.text = existingUser;
-          _syncDefaultPasswordDisplay();
         }
       });
     } catch (_) {
@@ -1434,7 +1416,6 @@ class _SettingsState extends State<SettingsForm> {
       _obscureLabPassword = true;
       _labError = '';
       _labSuccess = '';
-      _syncDefaultPasswordDisplay();
     });
   }
 
@@ -1508,10 +1489,6 @@ class _SettingsState extends State<SettingsForm> {
           _savedLabUsername = normalizedUser;
           _labUsernameController.text = normalizedUser;
           _labPasswordController.clear();
-          if (password.isNotEmpty) {
-            _initialPassword = '';
-          }
-          _syncDefaultPasswordDisplay();
           _obscureLabPassword = true;
           _labError = '';
           _labSuccess = 'Laboratory login credentials updated successfully.';
@@ -1623,9 +1600,9 @@ class _SettingsState extends State<SettingsForm> {
                     ),
                   ),
                   if (!_editingLab)
-                    IconButton(
+                    TextButton.icon(
                       key: const ValueKey('edit-lab-login-button'),
-                      tooltip: 'Edit Laboratory Login',
+                      label: const Text('Edit'),
                       onPressed: _loadingLabStatus ? null : _enterLabEditMode,
                       icon: const Icon(Icons.edit_outlined),
                     ),
@@ -1685,47 +1662,13 @@ class _SettingsState extends State<SettingsForm> {
                         'Password',
                         TextField(
                           key: const ValueKey('lab-password-field'),
-                          controller: _labDefaultPasswordController,
                           readOnly: true,
-                          obscureText:
-                              _initialPassword.isNotEmpty &&
-                              _obscureLabPassword,
-                          enableSuggestions: false,
-                          autocorrect: false,
                           decoration: InputDecoration(
-                            hintText: 'Not configured',
                             filled: true,
                             fillColor: surface,
-                            helperText: _initialPassword.isNotEmpty
-                                ? 'Initial setup password. Click the Edit icon to update credentials.'
-                                : null,
-                            suffixIcon: _initialPassword.isNotEmpty
-                                ? IconButton(
-                                    key: const ValueKey(
-                                      'lab-password-visibility-toggle',
-                                    ),
-                                    focusNode: _eyeFocus,
-                                    tooltip: _obscureLabPassword
-                                        ? 'Show Password'
-                                        : 'Hide Password',
-                                    onPressed: () {
-                                      setState(
-                                        () => _obscureLabPassword =
-                                            !_obscureLabPassword,
-                                      );
-                                    },
-                                    icon: Icon(
-                                      _obscureLabPassword
-                                          ? Icons.visibility_outlined
-                                          : Icons.visibility_off_outlined,
-                                    ),
-                                  )
-                                : _hasExistingLabAccount
-                                ? const Icon(
-                                    Icons.lock_outline,
-                                    color: Color(0xff3d4948),
-                                  )
-                                : null,
+                            hintText: _hasExistingLabAccount
+                                ? 'Password configured'
+                                : 'Not configured',
                           ),
                         ),
                       )
@@ -1845,7 +1788,7 @@ class _SettingsState extends State<SettingsForm> {
                             Flexible(child: Text('Saving...')),
                           ],
                         )
-                      : const Text('Save Login'),
+                      : const Text('Save'),
                 ),
               ],
             ],

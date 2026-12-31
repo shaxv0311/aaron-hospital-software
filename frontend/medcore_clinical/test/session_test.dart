@@ -9,30 +9,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:aaron_hospital_client/aaron_hospital_client.dart';
 import 'package:medcore_clinical/app.dart';
-import 'package:medcore_clinical/features/auth/presentation/login.dart';
 import 'package:medcore_clinical/features/registry/domain/repository.dart';
 import 'package:medcore_clinical/features/registry/presentation/controller.dart';
 import 'package:medcore_clinical/features/registry/presentation/workspace.dart';
 
 class Saved extends Fake implements Registry, SessionRegistry {
-  Completer<bool> pending = Completer();
-  int restores = 0, clears = 0;
   final requests = <PageQuery>[];
-  @override
-  void Function()? onExpired;
-  @override
-  Future<bool> restore() {
-    restores++;
-    return pending.future;
-  }
-
-  @override
-  Future<void> login(String email, String password) async {}
-  @override
-  Future<void> logout() async {
-    clears++;
-  }
-
   @override
   void invalidate() {}
   @override
@@ -74,7 +56,7 @@ void main() {
       addTearDown(t.view.resetPhysicalSize);
       addTearDown(t.view.resetDevicePixelRatio);
       Get.testMode = true;
-      final repo = BackgroundSettings()..pending.complete(true);
+      final repo = BackgroundSettings();
       await t.pumpWidget(HospitalApp(repo));
       await t.pumpAndSettle();
       final c = Get.find<RegistryController>();
@@ -95,8 +77,6 @@ void main() {
           isFalse,
         );
         expect(c.revision.value, 0);
-        expect(repo.restores, 1);
-        expect(repo.clears, 0);
       }
 
       Future<void> resume() async {
@@ -139,72 +119,33 @@ void main() {
   );
 
   tearDown(() => Get.reset());
-  test(
-    'A transient failure can be retried without discarding the session',
-    () async {
-      final r = Saved();
-      final c = RegistryController(r);
-      final first = c.initialize();
-      expect(identical(first, c.initialize()), isTrue);
-      r.pending.completeError(StateError('offline'));
-      await expectLater(first, throwsStateError);
-      expect(r.clears, 0);
-      r.pending = Completer()..complete(true);
-      expect(await c.initialize(), isTrue);
-      expect(r.restores, 2);
-    },
-  );
-  testWidgets(
-    'Restoration gates protected requests, preserves the shell and logs out',
-    (t) async {
-      final r = Saved();
-      Get.testMode = true;
-      await t.pumpWidget(HospitalApp(r));
-      await t.pump();
-      expect(find.byType(Login), findsNothing);
-      expect(r.requests, isEmpty);
-      r.pending.complete(true);
-      await t.pumpAndSettle();
-      expect(r.restores, 1);
-      expect(find.byType(Login), findsNothing);
-      expect(r.requests.single.$1, 'patients');
-      final c = Get.find<RegistryController>();
-      final shell = t.element(find.byType(Workspace));
-      c.query.value = 'a';
-      await t.pump();
-      c.query.value = 'abc';
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 299));
-      expect(r.requests.length, 1);
-      await t.pumpAndSettle();
-      expect(r.requests.last.$2, 'abc');
-      await t.tap(find.byTooltip('Next page'));
-      await t.pumpAndSettle();
-      expect(r.requests.last.$3, 12);
-      await c.refreshPage();
-      await t.pumpAndSettle();
-      expect(r.requests.last.$3, 0);
-      Get.toNamed('/reports');
-      await t.pumpAndSettle();
-      expect(r.requests.last.$1, 'reports');
-      expect(t.element(find.byType(Workspace)), same(shell));
-      expect(Get.find<RegistryController>(), same(c));
-      r.onExpired!();
-      await t.pumpAndSettle();
-      expect(r.clears, 1);
-      expect(find.byType(Login), findsOneWidget);
-      Get.toNamed('/patients');
-      await t.pumpAndSettle();
-      expect(find.byType(Workspace), findsNothing);
-      expect(find.byType(Login), findsOneWidget);
-    },
-  );
-  testWidgets('Missing session leaves protected data unloaded', (t) async {
+  testWidgets('Patients loads immediately and preserves the shell', (t) async {
     final r = Saved();
-    r.pending.complete(false);
+    Get.testMode = true;
     await t.pumpWidget(HospitalApp(r));
     await t.pumpAndSettle();
-    expect(find.byType(Login), findsOneWidget);
-    expect(r.requests, isEmpty);
+    expect(find.text('Logout'), findsNothing);
+    expect(r.requests.single.$1, 'patients');
+    final c = Get.find<RegistryController>();
+    final shell = t.element(find.byType(Workspace));
+    c.query.value = 'a';
+    await t.pump();
+    c.query.value = 'abc';
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 299));
+    expect(r.requests.length, 1);
+    await t.pumpAndSettle();
+    expect(r.requests.last.$2, 'abc');
+    await t.tap(find.byTooltip('Next page'));
+    await t.pumpAndSettle();
+    expect(r.requests.last.$3, 12);
+    await c.refreshPage();
+    await t.pumpAndSettle();
+    expect(r.requests.last.$3, 0);
+    Get.toNamed('/reports');
+    await t.pumpAndSettle();
+    expect(r.requests.last.$1, 'reports');
+    expect(t.element(find.byType(Workspace)), same(shell));
+    expect(Get.find<RegistryController>(), same(c));
   });
 }

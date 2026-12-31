@@ -72,7 +72,7 @@ class _ListingState extends State<Listing> {
 
   void load() {
     final c = widget.c;
-    if (!c.authorized || c.session == null) return;
+    if (c.session == null) return;
     final safeStart = (page - 1) * kTablePageSize;
     final next = c.session!.directory((
       widget.kind,
@@ -85,7 +85,7 @@ class _ListingState extends State<Listing> {
     ));
     request = next;
     next.then((result) {
-      if (!mounted || !c.authorized || !identical(request, next)) return;
+      if (!mounted || !identical(request, next)) return;
       if (widget.kind == 'patients') {
         c.count.value = result.total;
       }

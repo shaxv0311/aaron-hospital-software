@@ -4,6 +4,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 
+import 'src/access.dart';
 import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
 import 'src/web/routes/app_config_route.dart';
@@ -33,6 +34,11 @@ Future<Serverpod> run(List<String> args) async {
         },
       ),
     ],
+  );
+
+  configureClinicalNetwork(
+    pod,
+    AuthServices.instance.authenticationHandler,
   );
 
   // Setup a default page at the web root.
@@ -81,7 +87,7 @@ Future<Serverpod> run(List<String> args) async {
   await pod.start();
   final role = Platform.environment['AARON_PROVISION_ROLE'];
   if (role != null) {
-    if (!['lab', 'doctor'].contains(role)) {
+    if (role != 'lab') {
       throw ArgumentError('Invalid staff role');
     }
     final password = Platform.environment['AARON_PROVISION_PASSWORD'];
@@ -101,8 +107,7 @@ Future<Serverpod> run(List<String> args) async {
         );
         final current = await Staff.db.findFirstRow(
           session,
-          where: (t) =>
-              role == 'doctor' ? t.doctor.equals(true) : t.lab.equals(true),
+          where: (t) => t.lab.equals(true),
           transaction: tx,
         );
         if (current != null) {
@@ -125,7 +130,7 @@ Future<Serverpod> run(List<String> args) async {
           session,
           Staff(
             identity: user.id.toString(),
-            doctor: role == 'doctor',
+            doctor: false,
             lab: role == 'lab',
           ),
           transaction: tx,
